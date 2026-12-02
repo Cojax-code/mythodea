@@ -22,9 +22,9 @@ class ValeursCombat(unittest.TestCase):
     def bloc(type_unite, nombre):
         return dict(type=type_unite, nombre=nombre)
 
-    def test_catalogue_valeurs_separees_de_fabrication_et_validation_stricte(self):
+    def test_catalogue_valeurs_combat_et_validation_stricte(self):
         self.assertEqual([self.catalogues.UNITES[i]['valeur_combat'] for i in (1, 2, 3, 4)], [5] * 4)
-        self.assertIsNone(self.catalogues.UNITES[4]['fabrication'])
+        self.assertTrue(all('fabrication' not in unite for unite in self.catalogues.UNITES.values()))
         definition = self.catalogues.UNITES[1]
         for valeur in (0, -1, True, False, 5.0, '5', None):
             with self.subTest(valeur=valeur), patch.dict(definition, valeur_combat=valeur):
@@ -36,8 +36,6 @@ class ValeursCombat(unittest.TestCase):
             with patch.dict(definition, valeur_combat=valeur):
                 self.catalogues.verifier_catalogues()
                 self.assertEqual(self.combats.valeur_base_bloc(self.bloc('archer', 10)), valeur)
-        with patch.dict(definition, fabrication=999):
-            self.assertEqual(self.catalogues.valeur_combat('archer'), 5)
 
     def test_puissance_effectif_reel_quatre_blocs(self):
         for bloc in self.config.ordre_blocs:

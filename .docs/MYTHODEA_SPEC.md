@@ -913,8 +913,7 @@ Chaque définition de `catalogues.UNITES` possède `valeur_combat`, un entier
 strictement positif, sauf les non-combattants comme le Messager, autorisés à zéro.
 Les booléens, flottants, chaînes et valeurs négatives sont refusés.
 Les quatre types historiques ont une valeur de 5 : archer, piquier,
-cavalier et cavalerie lourde. Ce champ est indépendant de `fabrication`, et
-n'est jamais lu dans les fichiers modifiables du général ou des soldats.
+cavalier et cavalerie lourde. Ce champ n'est jamais lu dans les fichiers modifiables du général ou des soldats.
 
 Pour un bloc homogène de `n` unités encore présentes, la puissance de base est
 `n * valeur_combat`. Dix archers valent donc 50, vingt archers 100. Le moteur
@@ -1586,7 +1585,7 @@ ne deviennent applicables qu'après validation explicite.
 
 ## 22. Progression commune, blessures et formation
 
-### Identifiants et fabrication
+### Identifiants et recettes
 
 `catalogues.py` est la source des recettes et des identifiants reconnus.
 Les identifiants sont universels, permanents et ne doivent jamais être recyclés.
@@ -1594,16 +1593,14 @@ Les identifiants sont universels, permanents et ne doivent jamais être recyclé
 Extrait des quatre représentations de base ; les douze définitions complètes,
 leurs capacités et recettes sont dans `catalogues.UNITES`.
 
-| Type générique | ID unité | ID d'évolution | Référence de fabrication | Valeur de combat |
-| --- | --- | --- | --- | --- |
-| Archer | 1 | 101 | 5 | 5 |
-| Piquier | 2 | 102 | 5 | 5 |
-| Cavalier | 3 | 103 | 5 | 5 |
-| Cavalerie lourde | 4 | 104 | non définie | 5 |
+| Type générique | ID unité | ID d'évolution | Valeur de combat |
+| --- | --- | --- | --- |
+| Archer | 1 | 101 | 5 |
+| Piquier | 2 | 102 | 5 |
+| Cavalier | 3 | 103 | 5 |
+| Cavalerie lourde | 4 | 104 | 5 |
 
-Le moteur ne possède pas de comptabilité de fabrication. La référence de
-fabrication reste une donnée documentaire, sans monnaie, distincte de
-`valeur_combat`. Le combat utilise l'échelle individuelle de la section 11,
+Le combat utilise l'échelle individuelle de la section 11,
 avec triangle, fatigue et formation lourde conservés. Les recettes et effectifs
 ne changent pas. Les étiquettes
 multiples ne créent pas de types supplémentaires. Les emplacements de futures

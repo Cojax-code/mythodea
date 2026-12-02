@@ -6,8 +6,7 @@ les champs historiques inutilisés sont retirés à leur prochaine publication.
 Les orientations sont Stratège (45 %), Instinctif (45 %) et Hybride (10 %), sans
 dominante. L'Hybride gagne naturellement PC et moral et accède aux évolutions des
 deux orientations. Les tables sont dans [REGLES_V2.md](REGLES_V2.md).
-La référence de fabrication des trois unités ordinaires vaut 5. La propriété
-distincte `valeur_combat` vaut également 5 pour archer, piquier, cavalier et cavalerie lourde ; les huit autres types ont leurs propres valeurs dans `catalogues.UNITES`.
+La propriété `valeur_combat` vaut 5 pour archer, piquier, cavalier et cavalerie lourde ; les huit autres types ont leurs propres valeurs dans `catalogues.UNITES`.
 Un bloc de 10 archers a une puissance de base de 50. Les avantages, la fatigue
 et la formation lourde gardent leurs effets ; changer uniformément d'échelle
 conserve les pertes historiques. Les recettes ne changent pas.

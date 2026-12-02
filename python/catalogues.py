@@ -1,7 +1,6 @@
 """Identifiants permanents et définitions ; aucun accès au plateau.
 
-Ne jamais recycler un identifiant supprimé. La valeur de fabrication est une
-référence documentaire, distincte de la valeur de combat individuelle.
+Ne jamais recycler un identifiant supprimé.
 """
 
 # Réglages d'équilibrage : niveau officiel -> probabilité et charges par unité.
@@ -10,20 +9,20 @@ PROBABILITES_ETENDARDS = {1: 30, 2: 50}
 CHARGES_ETENDARDS = {1: 1, 2: 2}
 
 UNITES = {
-    1: dict(nom='archer', prefixe='infanterie', recette=('arc',), fabrication=5, valeur_combat=5,
+    1: dict(nom='archer', prefixe='infanterie', recette=('arc',), valeur_combat=5,
             etiquettes=('infanterie', 'distance'), forces=('piquier',),
             faiblesses=('cavalier', 'cavalerie_lourde'), effets=(), natures=None,
             terrain=None, positionnement=None, progression=False),
-    2: dict(nom='piquier', prefixe='infanterie', recette=('pique',), fabrication=5, valeur_combat=5,
+    2: dict(nom='piquier', prefixe='infanterie', recette=('pique',), valeur_combat=5,
             etiquettes=('infanterie',), forces=('cavalier', 'cavalerie_lourde'),
             faiblesses=('distance',), effets=(), natures=None,
             terrain=None, positionnement=None, progression=False),
-    3: dict(nom='cavalier', prefixe='cavalerie', recette=('cheval',), fabrication=5, valeur_combat=5,
+    3: dict(nom='cavalier', prefixe='cavalerie', recette=('cheval',), valeur_combat=5,
             etiquettes=('cavalerie',), forces=('archer',),
             faiblesses=('piquier', 'cavalerie_lourde'), effets=(), natures=None,
             terrain=None, positionnement=None, progression=False),
     4: dict(nom='cavalerie_lourde', prefixe='cavalerie_L',
-            recette=('cheval', 'armure', 'cuirasse', 'bouclier', 'casque'), fabrication=None, valeur_combat=5,
+            recette=('cheval', 'armure', 'cuirasse', 'bouclier', 'casque'), valeur_combat=5,
             etiquettes=('cavalerie', 'lourde'), forces=('archer', 'cavalier'),
             faiblesses=('piquier',), effets=('formation_avant_15',), natures=None,
             terrain=None, positionnement=None, progression=False),
@@ -72,7 +71,6 @@ UNITES.update({
              natures=None, blessures=0, soins=None, places=10),
 })
 for identifiant, unite in UNITES.items():
-    unite.setdefault('fabrication', None)
     unite.setdefault('terrain', None)
     unite.setdefault('positionnement', None)
     unite.setdefault('progression', identifiant in range(5, 11))
