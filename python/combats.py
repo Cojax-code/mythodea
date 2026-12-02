@@ -18,11 +18,21 @@ import etendards
 
 # Effets calculés une fois par duel, jamais persistés dans les fiches.
 _MALUS_MORAL_DUEL = ContextVar('mythodea_malus_moral_duel', default={})
+SEUIL_CRUELLE = 5
+
+
+def seuil_cruelle_atteint(general):
+    """Effectif inné du seul général émetteur, tous ses blocs confondus."""
+    if not general or not general['chemin'].is_dir():
+        return False
+    composition = generaux.lire_composition_general(general['chemin'])
+    return sum(n for bloc in composition.values() for type_unite, n in bloc.items()
+               if unites.etiquette(type_unite, 'cruelle')) >= SEUIL_CRUELLE
 
 
 def malus_cruelle(fiche, general):
     """Pourcentage de moral adverse retiré par l'étiquette du général."""
-    if not fiche:
+    if not fiche or not seuil_cruelle_atteint(general):
         return 0
     import commandement
     # Cet effet vise le commandant adverse, non un type d'unité.
@@ -38,7 +48,8 @@ def _malus_global_hors_qg_courant(cible, adversaire, cle):
     origines = contexte.get('malus_par_origine', {}).get(identite_cible, {})
     camp_a_exclure = adversaire['camp'] if identite_adverse in contexte.get('qg', set()) else None
     return sum((effets.get(cle, 0) for camp, effets in origines.items()
-                if camp != camp_a_exclure), 0)
+                if camp != camp_a_exclure and (cle != ('malus_moral_adverse', None)
+                    or seuil_cruelle_atteint(contexte.get('generaux_qg', {}).get(camp)))), 0)
 
 
 @contextmanager
@@ -48,10 +59,10 @@ def effets_moral_duel(general_1, general_2):
     cle_1 = (general_1['joueur'], general_1['nom'])
     cle_2 = (general_2['joueur'], general_2['nom'])
     jeton = _MALUS_MORAL_DUEL.set({
-        cle_1: malus_cruelle(fiche_2, general_1)
+        cle_1: malus_cruelle(fiche_2, general_2)
                + _malus_global_hors_qg_courant(
                    general_1, general_2, ('malus_moral_adverse', None)),
-        cle_2: malus_cruelle(fiche_1, general_2)
+        cle_2: malus_cruelle(fiche_1, general_1)
                + _malus_global_hors_qg_courant(
                    general_2, general_1, ('malus_moral_adverse', None)),
     })
@@ -194,7 +205,7 @@ def _contexte_commandement_territorial(territoire, configuration):
                     raise ValueError('Le quartier général exige un profil officiel stratège non zombie.')
                 declarations.setdefault(general['camp'], []).append(general)
         allies, malus, qg_identites = {}, {}, set()
-        camps_allies, malus_par_origine, instantanes = {}, {}, {}
+        camps_allies, malus_par_origine, instantanes, generaux_qg = {}, {}, {}, {}
         for camp, candidats in declarations.items():
             if len(candidats) > 1:
                 rapports.afficher_et_ecrire(
@@ -202,6 +213,7 @@ def _contexte_commandement_territorial(territoire, configuration):
                 )
                 continue
             qg = candidats[0]
+            generaux_qg[camp] = qg
             qg_identites.add((qg['joueur'], qg['nom']))
             instantane = commandement.instantane_qg_territorial(qg, tous)
             if instantane is None:
@@ -220,6 +232,7 @@ def _contexte_commandement_territorial(territoire, configuration):
             'allies': allies, 'malus': malus, 'qg': qg_identites,
             'camps_allies': camps_allies, 'malus_par_origine': malus_par_origine,
             'qg_inactifs': set(),
+            'generaux_qg': generaux_qg,
         })
         try:
             yield
@@ -914,8 +927,8 @@ def valeur_base_bloc(infos, bloc=None):
     if infos['nombre'] == 0:
         return 0
     valeur = catalogues.valeur_combat(infos['type'])
-    if bloc == 'avant':
-        valeur = unites.definition(infos['type']).get('valeur_avant', valeur)
+    if bloc == 'avant' and unites.etiquette(infos['type'], 'avant_garde'):
+        valeur += 1
     if infos['type'] == 'cavalerie_lourde' and bloc == 'avant' and infos['nombre'] >= 15:
         valeur *= 2
     return valeur

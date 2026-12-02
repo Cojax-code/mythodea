@@ -196,7 +196,6 @@ Structure visible du prototype :
 │   │   │   ├── rapport.txt
 │   │   │   ├── rapport_activites.txt
 │   │   │   ├── rapport_exploration.txt
-│   │   │   ├── bestiaire/          # fiches des unités débloquées seulement
 │   │   │   └── courrier/{envoie_message.txt,reception_message.txt,liste_requetes.txt}
 │   │   └── crypte/{grimoire,atelier,recompense}/
 │   ├── j2/
@@ -1557,7 +1556,7 @@ pas les commandes. Le sceau contient `SCEAU=NOIR-17`. Chaque registre contient
 40 lignes logistiques ; une seule contient cette référence suivie du flag.
 Le flag est généré une seule fois par partie, partagé comme solution par les
 deux joueurs, et enregistré en privé. Il n'est pas livré dans le code source,
-le readme, les notes, le bestiaire ou les réponses du Courrier. Seule la ligne
+le readme, les notes ou les réponses du Courrier. Seule la ligne
 d'archives prévue expose la solution complète dans les documents publics du jeu.
 
 Les deux notes de six lignes décrivent les cataphractaires parthes et leur
@@ -1626,15 +1625,23 @@ une seconde fois. Le verrou du cycle et le verrou partagé avec la Crypte
 sérialisent les traitements ; plusieurs sessions SSH ne sont pas plusieurs
 consommateurs du scanner.
 
-### Récompense et bestiaire
+### Récompense du défi
 
-La validation débloque immédiatement, pour ce joueur seulement,
-`hotel_de_ville/bestiaire/cavalerie_lourde.txt` (`root:<groupe_joueur> 640`, dossier
-750). La fiche indique le statut de récompense spéciale, la catégorie Cavalier,
-les forces Archer/Cavalier, la faiblesse Piquier, le bonus de formation de 15+
-depuis l'avant et la construction verrouillée. Le dossier est vide avant
-déblocage. Le futur déblocage par espionnage, renseignement, combat ou documents
-reste une perspective ; aucune de ces voies supplémentaires n'est implémentée.
+La validation ne publie aucune fiche d'unité dans le jeu Linux. Le catalogue
+`catalogues.UNITES`, partagé avec le simulateur, reste la référence du moteur ;
+le site présente les caractéristiques aux joueurs.
+
+Le Bestiaire Linux est retiré. À la préparation des défis, une migration
+idempotente retire son ancien dossier vide ou contenant uniquement
+`cavalerie_lourde.txt`. Sous Linux les accès sont ancrés par descripteurs,
+sans suivre de liens ; les dossiers et fichiers doivent être administrés par
+le moteur et non modifiables par les autres comptes. Un contenu inconnu, un
+lien ou un objet inattendu provoque un refus pour examen administratif, sans
+effacement récursif. Les captures historiques ne sont pas réécrites : une
+republication ancienne peut restaurer le dossier, retiré à la préparation suivante.
+Les états et récompenses des défis restent inchangés. La bibliothèque
+`hotel_de_ville/bibliotheque/tome_du_*`, créée par `crypte.preparer_bibliotheque()`,
+est distincte et conservée pour les recettes de la Crypte des plaines.
 
 En résolution privée, après les recettes Crypte, le défi attribue une seule fois
 `cavalier_noir`, avec identité canonique `generalN`, hors quota des cinq généraux
@@ -1659,10 +1666,12 @@ Les règles de récupération Crypte et le moteur commun restent applicables ; l
 représentation et les valeurs de combat sont définies dans `MYTHODEA_SPEC.md`.
 
 La valeur individuelle de combat est centralisée dans `catalogues.UNITES` :
-5 pour chaque type actuel, cavalerie lourde comprise. Le passage à cette échelle
-conserve exactement les pertes historiques, les avantages naturels et le doublement
-de la cavalerie lourde à partir de 15 unités dans Avant. Les bots et joueurs
-utilisent le même calcul commun, sans effet tactique supplémentaire.
+les quatre types historiques valent 5, cavalerie lourde comprise ; les unités
+V2 ont leurs propres valeurs. La cavalerie lourde double sa valeur à partir de
+15 unités dans Avant. La capacité innée `avant_garde` ajoute 1 au Chevalier
+clinquant et à l'Orc assaillant uniquement dans Avant, selon
+[REGLES_V2.md](REGLES_V2.md#capacité-innée-avant-garde).
+Les bots et joueurs utilisent le même calcul commun.
 
 ### Forge, progression, hôpital et École des officiers
 

@@ -36,13 +36,13 @@ UNITES.update({
             forces=(), faiblesses=('archer', 'cavalier', 'cavalerie_lourde'),
             effets=('regeneration_fuite',), natures=None, blessures=0, soins=None),
     6: dict(nom='chevalier_clinquant', prefixe='chevalier_clinquant', recette=(),
-            valeur_combat=5, valeur_avant=6,
-            etiquettes=('humain', 'melee', 'a_pied', 'noble', 'ami_des_animaux', 'armure_legere'),
+            valeur_combat=5,
+            etiquettes=('humain', 'melee', 'a_pied', 'noble', 'ami_des_animaux', 'armure_legere', 'avant_garde'),
             forces=('piquier', 'sauvageon'), faiblesses=('cavalier', 'archer', 'cavalerie_lourde'),
             effets=('moral_par_unite',), natures=('stratege', 'instinctif'), blessures=2, soins='hopital',
             tours_soins=2),
     7: dict(nom='orc_assaillant', prefixe='orc_assaillant', recette=('tome_du_orc_assaillant',),
-            valeur_combat=6, valeur_avant=7, etiquettes=('orc', 'melee', 'cruelle', 'mauvais_nageur'),
+            valeur_combat=6, etiquettes=('orc', 'melee', 'cruelle', 'mauvais_nageur', 'avant_garde'),
             forces=('archer', 'piquier', 'cavalier'),
             faiblesses=('chevalier_clinquant', 'cavalerie_lourde', 'orc_chaman'),
             effets=(), natures=('instinctif',), blessures=1, soins='chaman'),
@@ -99,7 +99,7 @@ ETIQUETTES_COMBAT = {
 }
 
 # Identifiants scolaires stables pour les trois emplacements mémoire.
-# Toutes les étiquettes du catalogue peuvent être apprises et améliorées à l'École.
+# Seules les étiquettes de combat apprises figurent ici, jamais avant_garde.
 ETIQUETTES_ECOLE = {
     2001: 'infanterie', 2002: 'distance', 2003: 'cavalerie', 2004: 'humain',
     2005: 'melee', 2006: 'orc', 2007: 'mort_vivant', 2008: 'noble',

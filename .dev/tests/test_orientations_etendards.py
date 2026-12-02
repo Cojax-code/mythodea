@@ -106,12 +106,14 @@ class Orientations(unittest.TestCase):
         for nature in progression.NATURES:
             f = self.fiche(nature, niveau=24, etat_zombie=True, niveaux_zombie=2,
                            etiquettes={'mort_vivant': 1}, evolution_apprise=201)
-            apres, gain = progression.monter_niveau(f, Mock(randint=Mock(side_effect=AssertionError)))
-            self.assertIsNone(gain)
+            apres, gain = progression.monter_niveau(f, Mock(randint=lambda a, b: a))
+            self.assertEqual(gain, ('capacite_armee', 1))
             self.assertEqual(apres['niveaux_zombie'], 3)
-            for champ in ('points_commandement', 'moral', 'niveau_etendard', 'emplacements_etiquettes_actives', 'evolution_apprise'):
+            self.assertEqual(apres['points_commandement'], f['points_commandement'] + 1)
+            for champ in ('moral', 'niveau_etendard', 'emplacements_etiquettes_actives', 'evolution_apprise'):
                 self.assertEqual(apres[champ], f[champ])
-            self.assertNotIn('dernier_niveau', apres)
+            self.assertIsNone(apres['dernier_niveau']['classique'])
+            self.assertIsNone(apres['dernier_niveau']['supplementaire'])
 
 
 class Etendards(unittest.TestCase):

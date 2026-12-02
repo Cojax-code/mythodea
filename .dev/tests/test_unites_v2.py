@@ -51,6 +51,31 @@ class UnitesV2(unittest.TestCase):
         for type_unite in self.combats.catalogues.UNITE_PAR_NOM:
             self.assertGreaterEqual(self.combats.multiplicateur(type_unite, 'zombie'), 2)
 
+    def test_avant_garde_innee_sans_double_bonus_et_non_apprenable(self):
+        catalogue = self.combats.catalogues
+        self.assertEqual({u['nom'] for u in catalogue.UNITES.values()
+                          if 'avant_garde' in u['etiquettes']},
+                         {'chevalier_clinquant', 'orc_assaillant'})
+        self.assertNotIn('avant_garde', catalogue.ETIQUETTES_COMBAT)
+        self.assertNotIn('avant_garde', catalogue.ETIQUETTES_ECOLE.values())
+        fiche = self.progression.nouvelles_caracteristiques()
+        with self.assertRaisesRegex(ValueError, 'catalogue scolaire'):
+            self.progression.apprendre_etiquette(fiche, 'avant_garde')
+        for nom, base in (('chevalier_clinquant', 5), ('orc_assaillant', 6)):
+            definition = self.unites.definition(nom)
+            self.assertNotIn('valeur_avant', definition)
+            for bloc in self.config.ordre_blocs:
+                for nombre in (1, 5, 20):
+                    with self.subTest(nom=nom, bloc=bloc, nombre=nombre):
+                        infos = dict(type=nom, nombre=nombre)
+                        self.assertEqual(self.combats.valeur_base_bloc(infos, bloc),
+                                         base + (bloc == 'avant'))
+            with patch.dict(definition, etiquettes=tuple(
+                    e for e in definition['etiquettes'] if e != 'avant_garde')):
+                self.assertEqual(self.combats.valeur_base_bloc(dict(type=nom, nombre=1), 'avant'), base)
+        # Aucun profil ni PC requis pour la valeur contextuelle innée.
+        self.assertEqual(self.combats.valeur_base_bloc(dict(type='orc_assaillant', nombre=0), 'avant'), 0)
+
     def test_orcs_comptes_sur_armee_sans_cumuler_blocs(self):
         fiche = dict(points_commandement=20, moral=4)
         petits = dict(avant={'orc_assaillant': 3}, droite={'orc_archer': 2}, gauche={'orc_chaman': 2})
@@ -376,15 +401,15 @@ class UnitesV2(unittest.TestCase):
         self.assertEqual({self.soldats.marqueur(u) for u in self.infos(g)['unites']}, identifiants)
         self.assertEqual(self.unites.regenerer_fuite(g, self.profil), 0)
 
-    def test_zombie_niveau_sans_recompense_et_tirage_uniforme_unites(self):
+    def test_zombie_roulette_place_et_tirage_uniforme_unites_vivantes(self):
         g = self.creer(nombre=0)
         fiche = self.progression.caracteristiques_general(g)
         fiche['etat_zombie'] = True
-        # Le nouveau tirage zombie échoue ici ; les autres récompenses restent exclues.
+        # Une place spécifique ; les récompenses classiques restent exclues.
         rng_zombie = Mock(randint=Mock(return_value=21))
         apres, recompense = self.progression.monter_niveau(fiche, rng_zombie)
         rng_zombie.randint.assert_called_once_with(1, 100)
-        self.assertIsNone(recompense)
+        self.assertEqual(recompense, ('capacite_armee', 1))
         self.assertEqual(apres['niveau'], fiche['niveau'] + 1)
         self.assertEqual(apres['niveaux_zombie'], 1)
         self.assertEqual(self.progression.capacite_maximale(apres), 22)

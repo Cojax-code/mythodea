@@ -470,6 +470,9 @@ def securiser_generaux_mauvais_joueur(
                     f"Copie située chez {joueur_zone} "
                     f"supprimée : {identifiant}"
                 )
+                rapports.noter_resultat(proprietaire_reel, 'SÉCURITÉ',
+                    f'{chemin_general.name} : copie supprimée chez {joueur_zone} ; '
+                    'une occurrence reconnue existe déjà hors du home.', configuration)
 
                 # S'il n'existe qu'une occurrence correcte,
                 # elle reçoit immédiatement la sanction.
@@ -633,6 +636,9 @@ def securiser_generaux_dupliques(positions_avant, configuration=None):
                         f"{identifiant} "
                         f"({occurrence['position']})"
                     )
+                    rapports.noter_resultat(joueur, 'SÉCURITÉ',
+                        f'{nom_general} : copie supprimée à {chemin.relative_to(configuration["game_path"])} ; '
+                        'duplication interdite hors du home.', configuration)
 
             # La copie réelle reçoit malgré tout
             # la sanction de repli.

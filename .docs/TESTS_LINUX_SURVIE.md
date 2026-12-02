@@ -840,7 +840,8 @@ cat notes/note1.txt notes/note2.txt
 Envoyer `FLAG` suivi du flag réellement découvert dans le fichier
 `/game/village/j1/hotel_de_ville/courrier/envoie_message.txt`.
 Dans les dix secondes environ pendant ACTIONS, vérifier la réponse de validation
-et la fiche `bestiaire/cavalerie_lourde.txt`. Le général attend la fin du tour.
+et l'absence de dossier `hotel_de_ville/bestiaire`. Le général attend la fin du tour.
+Les livres `hotel_de_ville/bibliotheque/tome_du_*` restent présents et lisibles.
 Essayer d'abord un flag faux, puis réécrire le bon depuis deux sessions j1 :
 une seule attribution doit être créée. Le brouillon et les messages ordinaires
 doivent rester intacts. Reprendre le moteur et republier une génération terminée :

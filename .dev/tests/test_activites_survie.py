@@ -2,6 +2,7 @@
 import importlib
 import os
 import random
+import shutil
 import unittest
 from unittest.mock import Mock, patch
 
@@ -227,6 +228,19 @@ class ActivitesSurvie(unittest.TestCase):
         os.mkfifo(demande)
         with self.assertRaises(ValueError):
             self.formation.lire_demande(self.profil, demande)
+
+    def test_suppression_copie_expliquee_au_proprietaire(self):
+        g = self.creer(territoire='est_3')
+        copie = self.config.game_path / 'est_2/j1/2' / g['nom']
+        shutil.copytree(g['chemin'], copie)
+        self.resolution()
+        self.securite.securiser_generaux_dupliques(
+            self.etat.charger_positions_generaux(), self.profil)
+        texte = self.rapport().read_text()
+        self.assertIn('copie supprimée à est_2/j1/2/', texte)
+        self.assertIn('duplication interdite hors du home', texte)
+        self.assertFalse(copie.exists())
+        self.assertNotIn('copie supprimée', self.rapport('j2').read_text())
 
 
 if __name__ == '__main__':

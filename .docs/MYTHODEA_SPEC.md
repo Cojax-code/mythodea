@@ -106,7 +106,7 @@ Responsabilités :
 | `cycle_linux.py` | gel Linux, capture privée, publication de générations et permissions des phases Survie |
 | `survie_admin.py` | diagnostic, dégel, reprise conservatrice avant publication et republication sans rejeu métier |
 | `crypte.py` | collecteur privé Survie, recette pédagogique, délais par recette et livraison immédiate transactionnelle |
-| `defis.py` | lieux des mini-défis, accès par camp, flags via Courrier, état privé, bestiaire et récompense unique |
+| `defis.py` | lieux des mini-défis, accès par camp, flags via Courrier, état privé et récompense unique |
 | `crypte_client.py` | transport non privilégié des observations Bash vers le socket local |
 | `crypte_installer.py` | installation administrative des fonctions et hooks Bash officiels |
 
@@ -1345,7 +1345,7 @@ Les anciennes implantations du Clocher, de la poste et du dossier technique
 sont refusées avant écriture (voir le guide Linux). Le dossier
 technique commun est `.systeme/`. L'accueil Survie est publié sous
 `village/<joueur>/hotel_de_ville/` : deux journaux passifs des vagues 0..10, Courrier
-acceptant `FLAG <flag>`, bestiaire progressif et copie du rapport court finalisé. Le Clocher commun est
+acceptant `FLAG <flag>`, bibliothèque des recettes et copie du rapport court finalisé. Le Clocher commun est
 `village/clocher/` ; il reste attaché au cycle vivant et exclu des captures. La
 publication du village conserve le dossier du Clocher. Son fichier d'état est
 remplacé atomiquement, avec droits `root:mythodea_allies 640` préparés avant

@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix='mythodea-validation-') as directory:
             py_compile.compile(str(path), doraise=True)
     else:
         source = root.parent/'Mythodea_web' if kind in ('web', 'web-current') else root/'.dev/simulator-work'
-        shutil.copytree(source, work/'simulator', ignore=shutil.ignore_patterns('.git', '.runtime', '.venv', '__pycache__', '*.pyc', 'test-results'))
+        shutil.copytree(source, work/'simulator', ignore=shutil.ignore_patterns('.git', '.runtime', '.venv', '.venv-linux', '__pycache__', '*.pyc', 'test-results'))
         import json
         lock = json.loads((source/'backend/engine.lock.json').read_text())
         if kind.endswith('-current'):
@@ -41,6 +41,18 @@ with tempfile.TemporaryDirectory(prefix='mythodea-validation-') as directory:
             (work/'simulator'/engine).mkdir(parents=True)
             for nom, data in contenus.items():
                 (work/'simulator'/engine/nom).write_bytes(data)
+            # Le catalogue fait partie du contrat vérifié par l'adaptateur.
+            # Réutiliser son exporteur officiel, uniquement dans la copie jetable.
+            subprocess.run([sys.executable, '-B', '-c',
+                'from pathlib import Path; import sys; '
+                'from scripts.sync_engine import export_catalog; '
+                'source = Path(sys.argv[1]); '
+                'export_catalog(source, sys.argv[2], '
+                '{p.name: p.read_bytes() for p in source.glob("*.py")})',
+                str(work/'simulator'/engine), lock['commit']], cwd=work/'simulator', check=True)
+            lock = json.loads((work/'simulator/backend/engine.lock.json').read_text())
+            lock.update(revision='refonte-locale', source_state='working-tree')
+            (work/'simulator/backend/engine.lock.json').write_text(json.dumps(lock), encoding='utf-8')
         else:
             shutil.copytree(source/engine, work/'simulator'/engine)
         shutil.copytree(source/'.runtime/deps', work/'simulator/.runtime/deps', ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))

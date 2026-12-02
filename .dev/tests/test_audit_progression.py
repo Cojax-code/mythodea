@@ -29,7 +29,11 @@ class AuditProgression(unittest.TestCase):
                 self.assertEqual(fiche['etiquettes'], initial['etiquettes'])
                 self.assertEqual(fiche['evolutions_acquises'], [105])
                 fiche['etat_zombie'] = True
-                self.assertEqual(progression.appliquer_gains_naturels(fiche, random.Random(0)), fiche)
+                apres = progression.appliquer_gains_naturels(fiche, random.Random(0))
+                self.assertEqual(apres['points_commandement'], fiche['points_commandement'] + bool(level))
+                self.assertEqual(apres.get('places_zombie', 0), int(bool(level)))
+                self.assertEqual(apres['moral'], fiche['moral'])
+                self.assertEqual(apres['etiquettes'], fiche['etiquettes'])
 
     def test_moral_stratege_roulette_dix_pour_cent(self):
         for trait, pc_weight in (('charismatique', 40), ('leader', 35), ('inventeur', 15)):

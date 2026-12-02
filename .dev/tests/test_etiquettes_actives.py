@@ -125,13 +125,15 @@ class SelectionEtProgression(unittest.TestCase):
                 apres, recompense = progression.monter_niveau(fiche, aleatoire)
                 aleatoire.randint.assert_called_once_with(1, 100)
                 succes += 'mort_vivant' in apres['etiquettes']
-                self.assertEqual(progression.capacite_maximale(apres), 22)
+                self.assertEqual(progression.capacite_maximale(apres), 22 if 20 < tirage <= 90 else 21)
                 self.assertEqual(apres['niveau'], 5)
-                for champ in ('points_commandement', 'moral', 'evolutions_acquises',
+                self.assertEqual(apres['points_commandement'], fiche['points_commandement'] + 1 + (tirage > 90))
+                for champ in ('moral', 'evolutions_acquises',
                               'evolution_apprise'):
                     self.assertEqual(apres[champ], fiche[champ])
                 self.assertEqual(apres['etiquettes']['infanterie'], 2)
-                self.assertEqual(recompense, ('etiquette_zombie', 'mort_vivant') if tirage <= 20 else None)
+                self.assertEqual(recompense, ('etiquette_zombie', 'mort_vivant') if tirage <= 20 else
+                                 ('capacite_armee', 1) if tirage <= 90 else ('maitrise_commandement', 1))
                 if tirage <= 20:
                     self.assertEqual(apres['etiquettes']['mort_vivant'], 1)
             self.assertEqual(succes, 20)
@@ -166,16 +168,17 @@ class SelectionEtProgression(unittest.TestCase):
                 finally:
                     self.selection.unlink()
 
-    def test_zombie_acquis_aucun_nouveau_tirage_ni_remplacement(self):
+    def test_zombie_acquis_roulette_sans_remplacement_etiquette(self):
         fiche = self.fiche(etat_zombie=True, niveaux_zombie=2,
                            etiquettes={'infanterie': 2, 'mort_vivant': 3})
         aleatoire = Mock()
-        aleatoire.randint.side_effect = AssertionError('Tirage après acquisition interdit')
+        aleatoire.randint.return_value = 1
         for _ in range(3):
             fiche, recompense = progression.monter_niveau(fiche, aleatoire)
-            self.assertIsNone(recompense)
+            self.assertEqual(recompense, ('capacite_armee', 1))
             self.assertEqual(fiche['etiquettes'], {'infanterie': 2, 'mort_vivant': 3})
         self.assertEqual(progression.capacite_maximale(fiche), 30)
+        self.assertEqual(aleatoire.randint.call_args_list, [unittest.mock.call(1, 80)] * 3)
 
     def test_emplacement_zombie_supplementaire_selectionnable(self):
         for nature in progression.NATURES:
@@ -334,12 +337,13 @@ class BataillesEtSelections(unittest.TestCase):
         aleatoire.randint.assert_called_once_with(1, 100)
         rechargee = self.progression.charger()['j1:general1']
         self.assertEqual(rechargee['etiquettes'], {'infanterie': 2, 'mort_vivant': 1})
-        self.assertEqual(self.progression.capacite_maximale(rechargee), 22)
+        self.assertEqual(self.progression.capacite_maximale(rechargee), 21)
         self.assertFalse(self.progression.valider_evenement(g, 'combat', 'territoire-1', aleatoire))
         self.assertEqual(self.progression.charger()['j1:general1'], rechargee)
         self.progression.attribuer_niveau(g, aleatoire)
-        aleatoire.randint.assert_called_once_with(1, 100)
-        self.assertEqual(self.progression.capacite_maximale_general(g), 24)
+        self.assertEqual(aleatoire.randint.call_count, 2)
+        aleatoire.randint.assert_called_with(1, 80)
+        self.assertEqual(self.progression.capacite_maximale_general(g), 23)
         self.assertEqual(set(self.actives(g)), {'infanterie', 'mort_vivant'})
 
     def verifier_phases(self, mode):

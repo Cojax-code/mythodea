@@ -177,24 +177,62 @@ class DefisSurvie(unittest.TestCase):
             self.assertEqual(self.etat.lire_compteur_general('j1'), 0)
             self.assertIn('Flag invalide.', self.reponse())
 
-    def test_flag_valide_fiche_immediate_et_general_differe(self):
+    def test_flag_valide_sans_bestiaire_et_general_differe(self):
         self.valider()
         self.assertTrue(self.defi()['termine'])
         self.assertFalse(self.defi()['recompense_recue'])
         self.assertEqual(self.etat.lire_compteur_general('j1'), 0)
-        fiche = self.hotel() / 'bestiaire/cavalerie_lourde.txt'
-        self.assertEqual(fiche.read_text(encoding='utf-8'), self.defis.FICHE)
-        exemple = Path(__file__).resolve().parents[1] / 'exemples/bestiaire_cavalerie_lourde.txt'
-        self.assertEqual(exemple.read_text(encoding='utf-8'), self.defis.FICHE)
-        self.assertIn('Construction :\nVerrouillée', self.defis.FICHE)
+        self.assertFalse((self.hotel() / 'bestiaire').exists())
         self.assertIn('Flag valide.', self.reponse())
         self.assertNotIn(self.flag(), self.reponse())
         if os.name == 'posix':
             self.assertEqual(os.fchown.call_args.args[1:], (0, 1001))
             self.assertEqual(os.fchmod.call_args.args[1:], (0o640,))
         else:
-            self.assertIn(call(fiche, 0, 1001), self.chown.call_args_list)
-            self.assertIn(call(fiche, 0o640), self.chmod.call_args_list)
+            reception = self.hotel() / 'courrier/reception_message.txt'
+            self.assertIn(call(reception, 0, 1001), self.chown.call_args_list)
+            self.assertIn(call(reception, 0o640), self.chmod.call_args_list)
+
+    def test_retrait_ancien_bestiaire_idempotent_sans_toucher_journaux_ou_defi(self):
+        self.valider()
+        avant = self.photo()
+        ancien = self.hotel() / 'bestiaire'
+        ancien.mkdir()
+        (ancien / 'cavalerie_lourde.txt').write_text('Ancienne fiche', encoding='utf-8')
+        self.defis.preparer(self.profil)
+        self.assertEqual(self.photo(), avant)
+        self.defis.preparer(self.profil)
+        self.assertEqual(self.photo(), avant)
+        self.assertTrue(self.defi()['termine'])
+        self.materialiser()
+        self.assertTrue(self.defi()['recompense_recue'])
+        self.assertFalse(ancien.exists())
+
+    def test_retrait_bestiaire_refuse_document_inconnu(self):
+        ancien = self.hotel() / 'bestiaire'
+        ancien.mkdir()
+        fichier = ancien / 'personnel.txt'
+        fichier.write_text('À conserver', encoding='utf-8')
+        with self.assertRaisesRegex(RuntimeError, 'inconnus'):
+            self.defis.preparer(self.profil)
+        self.assertEqual(fichier.read_text(encoding='utf-8'), 'À conserver')
+
+    @unittest.skipUnless(os.name == 'posix', 'Liens Unix requis')
+    def test_retrait_bestiaire_refuse_liens_sans_toucher_cible(self):
+        ancien = self.hotel() / 'bestiaire'
+        ancien.mkdir()
+        cible = self.racine / 'livre.txt'
+        cible.write_text('Recette conservée', encoding='utf-8')
+        fiche = ancien / 'cavalerie_lourde.txt'
+        for dur in (False, True):
+            if dur:
+                os.link(cible, fiche)
+            else:
+                fiche.symlink_to(cible)
+            with self.assertRaises(RuntimeError):
+                self.defis.preparer(self.profil)
+            self.assertEqual(cible.read_text(encoding='utf-8'), 'Recette conservée')
+            fiche.unlink()
 
     def test_relecture_identique_ne_reecrit_rien_et_reenvoi_est_deja_valide(self):
         self.valider()

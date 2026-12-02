@@ -193,6 +193,11 @@ class CycleSurvie(unittest.TestCase):
         self.assertEqual(self.generaux.total_general_depuis_chemin(allie), 15)
         self.assertTrue(resultat["defaite"])
         self.assertEqual(resultat["controle"]["village"], "bot")
+        rapport = (self.config.game_path / 'village/j1/hotel_de_ville/rapport_activites.txt').read_text()
+        self.assertIn('general1 : retraite impossible depuis est_1', rapport)
+        self.assertIn('ennemi actif sur village', rapport)
+        self.assertIn('sans sanction', rapport)
+        self.assertEqual(self.etat.charger_attentes_repli(self.profil), {})
 
     def test_place_indisponible_reste_engage_autre_general_peut_fuir(self):
         bloque = self.general(territoire="est_2", ordre=1)
@@ -206,6 +211,10 @@ class CycleSurvie(unittest.TestCase):
         self.assertTrue(bloque.exists())
         self.assertFalse(libre.exists())
         self.assertEqual(resultat["batailles"]["est_2"]["affrontements"], 2)
+        rapport = (self.config.game_path / 'village/j1/hotel_de_ville/rapport_activites.txt').read_text()
+        self.assertIn('aucune place libre entre 20 et 20', rapport)
+        self.assertIn('reste sur son territoire', rapport)
+        self.assertEqual(self.etat.charger_attentes_repli(self.profil), {})
 
     def test_reservations_successives_preferences_egales_pas_de_collision(self):
         a = self.general("j2", territoire="est_2", place="1", ordre=1)

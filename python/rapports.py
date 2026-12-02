@@ -122,6 +122,10 @@ def noter_progression(general, avant, apres, origine, recompense=None):
     if bilan:
         gains = bilan['gains_naturels']
         details.append(f"gains naturels : PC +{gains['points_commandement']}, moral +{gains['moral']}")
+        if gains.get('places_armee'):
+            details.append(f"gain naturel : +{gains['places_armee']} place dans l’armée")
+            import progression
+            details.append(f"capacité de l’armée : {progression.capacite_maximale(apres)} places")
     for cle, libelle in (('points_commandement', 'PC'), ('moral', 'moral')):
         gain = apres[cle] - avant[cle]
         if gain:
@@ -133,7 +137,10 @@ def noter_progression(general, avant, apres, origine, recompense=None):
         if evolution not in avant['evolutions_acquises']:
             details.append(f"évolution {evolution} obtenue")
     if bilan:
-        details.append(f"récompense classique : {decrire_recompense(bilan['classique'])}")
+        if 'zombie' in bilan:
+            details.append(f"roulette zombie : {decrire_recompense(bilan['zombie'])}")
+        else:
+            details.append(f"récompense classique : {decrire_recompense(bilan['classique'])}")
         if bilan['supplementaire'] is not None:
             details.append(f"récompense supplémentaire : {decrire_recompense(bilan['supplementaire'])}")
         if bilan['basculement']:
@@ -153,6 +160,8 @@ def decrire_recompense(recompense):
         return 'capacité étendard royal débloquée' if valeur == 2 else 'capacité étendard débloquée'
     if nom == 'emplacement_actif':
         return f'emplacement actif débloqué ({valeur} au total)'
+    if nom == 'capacite_armee':
+        return f'+{valeur} place dans l’armée'
     return f'{nom} : {valeur}'
 
 

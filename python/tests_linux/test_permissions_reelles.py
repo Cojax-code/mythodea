@@ -209,6 +209,31 @@ class PermissionsReelles(unittest.TestCase):
         self.assertNotEqual(self.en_joueur('j1', ecrire, hotel / 'rapport.txt').returncode, 0)
         self.assertFalse((self.c['game_path'] / 'village/j1/renforts').exists())
 
+    def test_retrait_bestiaire_preserve_livres_et_refuse_objet_joueur(self):
+        import crypte
+        import defis
+        hotel = self.c['game_path'] / 'village/j1/hotel_de_ville'
+        crypte.preparer_bibliotheque(self.c)
+        livres = {p: (p.read_bytes(), p.stat().st_mode, p.stat().st_uid, p.stat().st_gid)
+                  for p in (hotel / 'bibliotheque').iterdir()}
+        ancien = hotel / 'bestiaire'
+        ancien.mkdir(mode=0o750)
+        fiche = ancien / 'cavalerie_lourde.txt'
+        fiche.write_text('Ancienne fiche')
+        os.chown(fiche, pwd.getpwnam('j1').pw_uid, pwd.getpwnam('j1').pw_gid)
+        with self.assertRaisesRegex(RuntimeError, 'non sûre'):
+            defis.retirer_ancien_bestiaire(self.c, 'j1')
+        self.assertTrue(fiche.exists())
+        os.chown(fiche, 0, pwd.getpwnam('j1').pw_gid)
+        fiche.chmod(0o640)
+        defis.retirer_ancien_bestiaire(self.c, 'j1')
+        defis.retirer_ancien_bestiaire(self.c, 'j1')
+        self.assertFalse(ancien.exists())
+        for p, attendu in livres.items():
+            self.assertEqual((p.read_bytes(), p.stat().st_mode, p.stat().st_uid, p.stat().st_gid), attendu)
+            self.assertEqual(self.en_joueur('j1', 'import sys; open(sys.argv[1]).read()', p).returncode, 0)
+            self.assertNotEqual(self.en_joueur('j2', 'import sys; open(sys.argv[1]).read()', p).returncode, 0)
+
     def test_exploration_permissions_reelles_actions_consultation_et_publication(self):
         lire = 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).read_text())'
         ecrire = "import sys; open(sys.argv[1], 'a').write('faux bilan')"

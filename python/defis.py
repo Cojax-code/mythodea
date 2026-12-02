@@ -16,29 +16,6 @@ DEFI = 'cabane_est_2_defi_1'
 NOM_RECOMPENSE = 'cavalier_noir'
 INTERVALLE_SCAN = 10
 LIMITE_MESSAGE = 65536
-FICHE = '''CAVALERIE LOURDE
-
-Statut :
-Débloquée comme récompense spéciale
-
-Catégorie :
-Cavalier
-
-Force :
-- Archer
-- Cavalier
-
-Faiblesse :
-- Piquier
-
-Effet spécial :
-Si au moins 15 cavaliers lourds frappent ensemble depuis le bloc avant,
-la valeur de combat individuelle est doublée pour cette résolution.
-L'avantage de type multiplie ensuite cette valeur par 2.
-
-Construction :
-Verrouillée
-'''
 README = '''Quelqu'un a laissé une récompense dans cette cabane.
 Le sceau n'est pas visible au premier regard.
 Trouvez-le, lisez-le, puis cherchez sa référence dans les archives.
@@ -115,13 +92,66 @@ def preparer(c):
     if nouvelle:
         publier_acces(c)
     for j in c['joueurs']:
-        bestiaire = c['game_path'] / 'village' / j / 'hotel_de_ville/bestiaire'
-        sans_liens(bestiaire)
-        bestiaire.mkdir(parents=True, exist_ok=True)
-        os.chown(bestiaire, 0, grp.getgrnam(c['acteurs'][j]['groupe_linux']).gr_gid)
-        os.chmod(bestiaire, 0o750)
-        if d['joueurs'][j][DEFI]['termine']:
-            publier_fiche(c, j)
+        retirer_ancien_bestiaire(c, j)
+
+
+def retirer_ancien_bestiaire(c, joueur):
+    """Migration bornée aux anciens documents moteur ; aucun effacement récursif."""
+    from cycle_linux import sans_liens
+    ancien = c['game_path'] / 'village' / joueur / 'hotel_de_ville/bestiaire'
+    if os.name == 'posix':
+        # Ancrer les accès : un joueur peut renommer son village pendant ACTIONS.
+        fd = os.open(c['game_path'], os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            for partie in ('village', joueur, 'hotel_de_ville'):
+                suivant = os.open(partie, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+                os.close(fd)
+                fd = suivant
+            infos = os.fstat(fd)
+            if infos.st_uid != os.geteuid() or infos.st_mode & 0o022:
+                raise RuntimeError('Hôtel de Ville non administré par le moteur : retrait refusé.')
+            try:
+                dossier = os.open('bestiaire', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            except FileNotFoundError:
+                return
+            try:
+                infos = os.fstat(dossier)
+                if infos.st_uid != os.geteuid() or infos.st_mode & 0o022:
+                    raise RuntimeError('Ancien Bestiaire non administré par le moteur : retrait refusé.')
+                noms = os.listdir(dossier)
+                if any(n != 'cavalerie_lourde.txt' for n in noms):
+                    raise RuntimeError('Ancien Bestiaire contenant des documents inconnus : retrait refusé.')
+                for nom in noms:
+                    infos = os.stat(nom, dir_fd=dossier, follow_symlinks=False)
+                    if (not stat.S_ISREG(infos.st_mode) or infos.st_nlink != 1
+                            or infos.st_uid != os.geteuid() or infos.st_mode & 0o022):
+                        raise RuntimeError('Ancienne fiche du Bestiaire non sûre : retrait refusé.')
+                for nom in noms:
+                    os.unlink(nom, dir_fd=dossier)
+            finally:
+                os.close(dossier)
+            os.rmdir('bestiaire', dir_fd=fd)
+        finally:
+            os.close(fd)
+        return
+    # Tests Windows : les joueurs et permissions Linux n'y sont pas disponibles.
+    sans_liens(ancien)
+    if not ancien.exists():
+        return
+    if not ancien.is_dir():
+        raise RuntimeError('Ancien Bestiaire inattendu : intervention administrative requise.')
+    documents = list(ancien.iterdir())
+    if any(p.name != 'cavalerie_lourde.txt' for p in documents):
+        raise RuntimeError('Ancien Bestiaire contenant des documents inconnus : retrait refusé.')
+    # Tout valider avant le premier retrait ; préserver les cibles des liens.
+    for p in (ancien, *documents):
+        sans_liens(p)
+        infos = p.stat()
+        if p != ancien and (not stat.S_ISREG(infos.st_mode) or infos.st_nlink != 1):
+            raise RuntimeError('Ancienne fiche du Bestiaire non ordinaire ou liée : retrait refusé.')
+    for p in documents:
+        p.unlink()
+    ancien.rmdir()
 
 
 def publier_acces(c):
@@ -188,18 +218,6 @@ def document(c, joueur, dossier, nom, flags, creation=False):
             os.close(fd_dossier)
 
 
-def publier_fiche(c, joueur):
-    with document(c, joueur, 'bestiaire', 'cavalerie_lourde.txt',
-                  os.O_RDWR | os.O_CREAT, creation=True) as f:
-        contenu = FICHE.encode('utf-8')
-        if f.read() != contenu:
-            f.seek(0)
-            f.write(contenu)
-            f.truncate()
-            f.flush()
-            os.fsync(f.fileno())
-
-
 def repondre(c, joueur, texte):
     with document(c, joueur, 'courrier', 'reception_message.txt',
                   os.O_RDWR | os.O_CREAT, creation=True) as f:
@@ -236,8 +254,6 @@ def scanner(c, horloge=None, cloture=False):
             courrier = d['joueurs'][j]['courrier']
             # Une réponse en attente est terminée avant de lire un autre message.
             if courrier['a_repondre'] is not None:
-                if d['joueurs'][j][DEFI]['termine']:
-                    publier_fiche(c, j)
                 repondre(c, j, courrier['a_repondre'])
                 courrier['a_repondre'] = None
                 sauver(c, d)
@@ -275,8 +291,6 @@ def scanner(c, horloge=None, cloture=False):
             courrier.update(empreinte=empreinte, modification=apres.st_mtime_ns,
                             a_repondre='\n'.join(reponses))
             sauver(c, d)
-            if d['joueurs'][j][DEFI]['termine']:
-                publier_fiche(c, j)
             repondre(c, j, courrier['a_repondre'])
             courrier['a_repondre'] = None
             sauver(c, d)

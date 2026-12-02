@@ -262,7 +262,7 @@ def destination_retraite_surnombre(origine, configuration):
 
 
 def planifier_positions_surnombre(arrivants, positions_occupees, territoire=None, capacite=20,
-                                 reserve=False):
+                                 reserve=False, configuration=None):
     """Calcule tout le placement avant de déplacer un seul général."""
     priorites = []
     cles = set()
@@ -272,6 +272,7 @@ def planifier_positions_surnombre(arrivants, positions_occupees, territoire=None
             message = (f"Avertissement : position_surnombre invalide pour "
                        f"{general['joueur']}:{general['nom']} ; traité sans préférence.")
             rapports.afficher_et_ecrire(message)
+            rapports.noter_resultat(general['joueur'], 'RETRAITE', message, configuration)
             if territoire is not None:
                 rapports.ecrire_rapport_territoire(territoire, message)
             preference = None
@@ -294,6 +295,7 @@ def planifier_positions_surnombre(arrivants, positions_occupees, territoire=None
                        f"aucune place libre entre {debut} et {capacite} ; "
                        + ("accueil en caserne militaire." if reserve else "reste sur son territoire."))
             rapports.afficher_et_ecrire(message)
+            rapports.noter_resultat(general['joueur'], 'RETRAITE', message, configuration)
             if territoire is not None:
                 rapports.ecrire_rapport_territoire(territoire, message)
             continue
@@ -340,7 +342,8 @@ def preparer_retraites_surnombre(arrivants, territoire, configuration, reservati
         identites.add(identite)
     capacite = 4 if arrivee in configuration["villages"] else 20
     placements = planifier_positions_surnombre(arrivants, occupees, territoire, capacite,
-                                              reserve=arrivee in configuration['villages'])
+                                              reserve=arrivee in configuration['villages'],
+                                              configuration=configuration)
     destinations = []
     for general, place in placements:
         zone = next(z for z in zones[general["joueur"]] if z.get("emplacement") == place)

@@ -330,11 +330,19 @@ def _resoudre_cascade(territoire, configuration, mode_combat, en_cours_de_fuite,
                 arrivee = mouvements.destination_retraite_surnombre(territoire.name, configuration)
             except ValueError as erreur:
                 rapports.afficher_et_ecrire(f"Retraite d'impasse non résolue : {erreur}")
+                for general in fuyards:
+                    rapports.noter_resultat(general['joueur'], 'RETRAITE',
+                        f"{general['nom']} : retraite impossible depuis {territoire.name} : {erreur}. "
+                        'Reste sur place, sans sanction.', configuration)
                 fuyards = []
             else:
                 forces_arrivee = generaux.lire_forces_territoire(configuration['game_path'] / arrivee, configuration)
                 if generaux.generaux_actifs_joueur(forces_arrivee, camp_bot):
                     rapports.afficher_et_ecrire(f"Retraite d'impasse non résolue : bot actif sur {arrivee}.")
+                    for general in fuyards:
+                        rapports.noter_resultat(general['joueur'], 'RETRAITE',
+                            f'{general["nom"]} : retraite impossible depuis {territoire.name}, '
+                            f'ennemi actif sur {arrivee}. Reste sur place, sans sanction.', configuration)
                     fuyards = []
         if en_cours_de_fuite is None:
             destinations = mouvements.preparer_retraites_surnombre(fuyards, territoire, configuration)
@@ -346,6 +354,10 @@ def _resoudre_cascade(territoire, configuration, mode_combat, en_cours_de_fuite,
                 if generaux.generaux_actifs_joueur(forces_arrivee, camp_bot):
                     rapports.afficher_et_ecrire(
                         f"Retraite impossible depuis {territoire.name} : bot actif sur {arrivee}.")
+                    for general in fuyards:
+                        rapports.noter_resultat(general['joueur'], 'RETRAITE',
+                            f'{general["nom"]} : retraite impossible depuis {territoire.name}, '
+                            f'ennemi actif sur {arrivee}. Reste sur place, sans sanction.', configuration)
                 else:
                     destinations = mouvements.preparer_retraites_surnombre(
                         fuyards, territoire, configuration, en_cours_de_fuite)
@@ -377,6 +389,10 @@ def _resoudre_cascade(territoire, configuration, mode_combat, en_cours_de_fuite,
                            + ". Destination absente ou indisponible ; survivants conservés.")
                 rapports.afficher_et_ecrire(message)
                 rapports.ecrire_rapport_territoire(territoire, message)
+                for general in restants:
+                    rapports.noter_resultat(general['joueur'], 'RETRAITE',
+                        f'{general["nom"]} : retraite d’impasse impossible depuis {territoire.name} ; '
+                        'destination absente ou indisponible. Survivants conservés, sans sanction.', configuration)
             break
 
     controle = generaux.controle_forces(forces)

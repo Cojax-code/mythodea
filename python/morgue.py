@@ -116,7 +116,7 @@ def materialiser(c):
         fiches = progression.charger()
         fiches[cle]['mort'] = True
         historique = deepcopy(mort['historique'])
-        historique.update(etat_zombie=True, niveaux_zombie=0, origine_zombie=cle, mort=False)
+        historique.update(etat_zombie=True, niveaux_zombie=0, places_zombie=0, origine_zombie=cle, mort=False)
         fiches[f'{joueur}:{nom}'] = historique
         progression.sauvegarder(fiches)
         progression.publier_fiche(chemin, historique)

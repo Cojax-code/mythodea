@@ -99,6 +99,17 @@ territoriale du Bouclier vivant conservent leurs règles spécifiques.
 
 ## Étiquettes
 
+### Capacité innée Avant-garde
+
+`avant_garde` appartient aux unités Chevalier clinquant et Orc assaillant.
+Elle ajoute exactement 1 à leur valeur individuelle lorsqu'elles combattent
+depuis `avant` : respectivement 5 → 6 et 6 → 7. Elle est sans effet dans les
+trois autres blocs, indépendante des PC et sans rang. Ce bonus contextuel
+remplace les anciennes valeurs particulières d'Avant, sans cumul.
+Les modificateurs de combat habituels s'appliquent ensuite à cette valeur.
+Elle ne figure ni dans `ETIQUETTES_COMBAT` ni dans `ETIQUETTES_ECOLE` :
+aucun apprentissage par roulette ou mémoire, ni emplacement actif consommé.
+
 ### Sélection active
 
 Les **étiquettes connues** et leurs rangs sont conservés dans le profil officiel.

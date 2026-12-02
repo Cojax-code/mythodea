@@ -297,6 +297,8 @@ class IntegrationFinale(unittest.TestCase):
 
     def test_malus_qg_personnels_non_amplifies_par_messager(self):
         qg = self.combattant(pc=20, etiquettes={'chaman': 1, 'cruelle': 1}, nombre=10)
+        for n in range(5):
+            self.speciale(qg, 'sauvageon', n, 'arriere')
         allie = self.combattant('j2', place='2', pc=100, nombre=10)
         ennemi = self.combattant('bot', nombre=10)
         self.speciale(allie, 'messager_du_QG')
@@ -313,6 +315,8 @@ class IntegrationFinale(unittest.TestCase):
     def test_cruelle_fraction_sauvetages_sans_mutation_du_moral(self):
         g = self.creer(nombre=10)
         adversaire = self.combattant('bot', pc=15, etiquettes={'cruelle': 1})
+        for n in range(5):
+            self.speciale(adversaire, 'sauvageon', n, 'arriere')
         avant = self.progression.caracteristiques_general(g)
         with self.combats.effets_moral_duel(g, adversaire):
             pertes = self.combats.supprimer_unites(self.infos(g), 0, g)

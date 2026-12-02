@@ -32,6 +32,7 @@ RECOMPENSES = {
 
 NATURES = {'stratege': 45, 'instinctif': 45, 'hybride': 10}
 VERSION_PROGRESSION = 3
+RECOMPENSES_ZOMBIE = {'etiquette_zombie': 20, 'capacite_armee': 70, 'maitrise_commandement': 10}
 SEUILS = {'combat': 2, 'formation': 3}
 # Les récompenses ne modifient pas la suite des tirages des combats.
 aleatoire_progression = random.Random()
@@ -43,6 +44,9 @@ def normaliser_profil(fiche):
     """Retire les anciennes clés sans modifier les connaissances ni leurs rangs."""
     resultat = deepcopy(fiche)
     resultat['nature'] = orientation_principale(resultat)
+    if resultat.get('etat_zombie'):
+        # Migration déterministe : conserver toutes les places anciennement acquises.
+        resultat.setdefault('places_zombie', 2 * resultat.get('niveaux_zombie', 0))
     anciennes = resultat.pop('etiquettes_permanentes', [])
     for nom in anciennes:
         # Les attributions automatiques historiques étaient au rang 1.
@@ -161,10 +165,14 @@ def appliquer_gains_naturels(fiche, aleatoire):
     """Applique les seuls gains du niveau courant, sans tirer de récompense.
 
     Le niveau doit déjà être incrémenté. Ne modifie pas la fiche reçue.
-    Les niveaux zombies sont traités séparément par monter_niveau.
+    Les zombies ont leurs seuls gains naturels spécifiques, sans roulette ici.
     """
     resultat = deepcopy(fiche)
-    if resultat['niveau'] == 0 or resultat.get('etat_zombie'):
+    if resultat['niveau'] == 0:
+        return resultat
+    if resultat.get('etat_zombie'):
+        resultat['points_commandement'] += 1
+        resultat['places_zombie'] = resultat.get('places_zombie', 2 * resultat.get('niveaux_zombie', 0)) + 1
         return resultat
     orientation = orientation_principale(resultat)
     hybride = orientation == 'hybride'
@@ -234,10 +242,10 @@ def apprendre_etiquette(fiche, identifiant):
 
 
 def capacite_maximale(fiche):
-    """Capacité propre au général : +2 par niveau gagné après zombification."""
+    """Capacité acquise ; les anciens profils conservent leurs deux places par niveau."""
     import config
     if fiche and fiche.get('etat_zombie'):
-        return config.max_unites_par_general + 2 * fiche.get('niveaux_zombie', 0)
+        return config.max_unites_par_general + fiche.get('places_zombie', 2 * fiche.get('niveaux_zombie', 0))
     return config.max_unites_par_general
 
 
@@ -277,13 +285,21 @@ def monter_niveau(fiche, aleatoire=None, catalogue=None, choisir_evolution=None)
     resultat['niveau'] += 1
     niveau = resultat['niveau']
     if resultat.get('etat_zombie'):
+        resultat = appliquer_gains_naturels(resultat, aleatoire)
         resultat['niveaux_zombie'] = resultat.get('niveaux_zombie', 0) + 1
-        # Tirage indépendant de 20 % à chaque niveau, jusqu'à acquisition.
-        if 'mort_vivant' not in resultat.get('etiquettes', {}):
-            if aleatoire.randint(1, 100) <= 20:
-                resultat.setdefault('etiquettes', {})['mort_vivant'] = 1
-                return resultat, ('etiquette_zombie', 'mort_vivant')
-        return resultat, None
+        poids = {nom: poids for nom, poids in RECOMPENSES_ZOMBIE.items()
+                 if nom != 'etiquette_zombie' or 'mort_vivant' not in resultat.get('etiquettes', {})}
+        choix = tirer_pondere(poids, aleatoire)
+        if choix == 'etiquette_zombie':
+            resultat.setdefault('etiquettes', {})['mort_vivant'] = 1
+            recompense = (choix, 'mort_vivant')
+        else:
+            resultat['places_zombie' if choix == 'capacite_armee' else 'points_commandement'] += 1
+            recompense = (choix, 1)
+        resultat['dernier_niveau'] = dict(niveau=niveau,
+            gains_naturels=dict(points_commandement=1, moral=0, places_armee=1),
+            classique=None, zombie=recompense, supplementaire=None, basculement=None)
+        return resultat, recompense
 
     avant = resultat
     resultat = appliquer_gains_naturels(resultat, aleatoire)
@@ -373,7 +389,8 @@ def charger():
     import config
     chemin = config.racine_metier() / '.systeme/progression.json'
     donnees = json.loads(chemin.read_text(encoding='utf-8')) if chemin.exists() else {}
-    migration = any(f.get('version_progression') != VERSION_PROGRESSION for f in donnees.values())
+    migration = any(f.get('version_progression') != VERSION_PROGRESSION
+                    or (f.get('etat_zombie') and 'places_zombie' not in f) for f in donnees.values())
     resultat = {identite: migrer_profil(fiche) for identite, fiche in donnees.items()}
     if migration:
         # Persister avant toute utilisation : relire ne doit jamais retirer les dés.
