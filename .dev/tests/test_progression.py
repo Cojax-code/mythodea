@@ -18,10 +18,9 @@ class Progression(unittest.TestCase):
 
     def test_ids_uniques_et_recettes_inchangees(self):
         catalogues.verifier_catalogues()
-        self.assertEqual([catalogues.UNITES[i]['fabrication'] for i in (1, 2, 3)], [5, 5, 5])
         self.assertEqual([catalogues.UNITES[i]['recette'] for i in (1, 2, 3)],
                          [('arc',), ('pique',), ('cheval',)])
-        self.assertIsNone(catalogues.UNITES[4]['fabrication'])
+        self.assertEqual(catalogues.UNITES[4]['recette'], ('cheval', 'armure', 'cuirasse', 'bouclier', 'casque'))
         self.assertFalse(hasattr(catalogues, 'ORDRES'))
         self.assertEqual(catalogues.EVOLUTIONS[201]['categorie'], 'commandement')
 

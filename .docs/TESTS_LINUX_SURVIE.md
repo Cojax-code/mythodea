@@ -974,3 +974,32 @@ watch -n 1 cat /game/village/clocher/etat_tour.log
 L'option `--immediat` ignore le délai du replay. Les couleurs concernent le
 terminal uniquement ; une redirection conserve le texte brut. Les fichiers de
 rapport ne contiennent pas de codes ANSI.
+
+## Cohérence Cruelle et progression zombie
+
+Les décisions validées sont décrites dans `REGLES_V2.md`. Les tests ciblés
+contrôlent le seuil propre à chaque général, son gel pendant le duel et sa
+réévaluation au suivant, y compris le QG. Les tests de roulette parcourent
+tous les tickets possibles avant et après acquisition de Mort-vivant ; les
+migrations et reprises vérifient les places persistées et l'absence de double gain.
+
+```bash
+python3 -B -m unittest discover -s .dev/tests -p test_coherence_regles.py -v
+python3 -B -m unittest discover -s .dev/tests -p test_etiquettes_actives.py -v
+```
+
+Pour exécuter les suites sur une copie jetable sur le disque Linux :
+
+```bash
+python3 -B .dev/run_linux_validation.py engine
+sudo python3 -B .dev/run_linux_validation.py permissions
+# Uniquement dans la VM dédiée, sans comptes j1/j2 ni groupe mythodea_allies :
+sudo python3 -B .dev/run_linux_validation.py linux-real
+```
+
+Le mode `linux-real` inclut la Crypte, le gel cgroup, les anciens descripteurs
+ouverts, les interruptions, les permissions de publication et le retrait borné
+du Bestiaire sans toucher aux livres. Les plateaux sont temporaires et les
+comptes créés par les tests sont supprimés à la fin. La validation du simulateur
+maintenu se lance depuis `Mythodea_web/scripts/validate_linux.py`, avec un
+utilisateur non root et le runtime correspondant à son verrou courant.

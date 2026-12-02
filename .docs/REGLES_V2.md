@@ -139,15 +139,25 @@ Toute modification du fichier pendant les affrontements reste sans effet sur
 cette bataille. Un renfort engagé plus tard fige sa sélection à son premier
 engagement, sans recalculer le soutien global initial.
 
-À chaque niveau gagné après zombification, le général zombie conserve son
-gain habituel de deux places et, tant qu'il ne connaît pas `mort_vivant`,
-dispose d'un tirage indépendant de 20 % pour l'apprendre au niveau 1.
+À chaque niveau gagné après zombification, le général reçoit naturellement
+**+1 place dans l'armée et +1 PC**, puis une seule récompense de roulette zombie :
+
+| Récompense | Mort-vivant inconnu | Mort-vivant déjà acquis |
+| --- | --- | --- |
+| +1 place dans l'armée | 70 % | 87,5 % |
+| +1 PC | 10 % | 12,5 % |
+| Apprendre `mort_vivant` au rang 1 | 20 % | Exclue |
+
+L'exclusion de Mort-vivant redistribue proportionnellement les poids restants.
+Cette roulette ne remplace pas les gains naturels et n'améliore pas les rangs.
 Cette étiquette spéciale dispose d'un emplacement actif supplémentaire au zombie,
 **exclusivement réservé à `mort_vivant`**. Sans acquisition ou sans sélection de
 `mort_vivant`, aucune étiquette ordinaire supplémentaire n'est autorisée.
 Sans fichier de sélection, les premières étiquettes ordinaires connues dans la limite débloquée
 sont actives, ainsi que `mort_vivant` si connue, quel que soit son ordre d'acquisition.
-Le zombie garde ses deux places de capacité par niveau et n'a aucune roulette ordinaire.
+Le zombie n'a aucune roulette ordinaire ni récompense supplémentaire aux multiples
+de cinq. La capacité initiale reste de 20 places ; les capacités déjà acquises
+par les anciens zombies sont conservées lors de la migration décrite plus bas.
 
 ```text
 bonus en points de pourcentage = PC × 1/2 × niveau de l'étiquette
@@ -167,6 +177,13 @@ Les dix cibles sont `infanterie`, `distance`, `cavalerie`, `humain`, `melee`, `o
 Une unité portant plusieurs cibles bénéficie de la somme des bonus applicables.
 `chaman` diminue la valeur des unités Orcs adverses ; `cruelle` diminue le moral
 adverse utilisé pour les sauvetages, sans changer le profil permanent.
+Cruelle exige au moins **5 unités portant l'étiquette innée `cruelle` dans
+l'armée du seul général émetteur**, tous blocs confondus. Le seuil est binaire :
+effet nul en dessous, formule PC × 1/2 × rang inchangée à partir de cinq.
+Les effectifs de plusieurs généraux ne se cumulent jamais. Pour le malus global,
+seule l'armée du général désigné QG compte. Le seuil est vérifié au début de
+chaque affrontement entre deux généraux ; le malus est figé pendant tout cet
+affrontement, même après des pertes, puis réévalué au suivant.
 L'ancienne synergie de moral entre unités cruelles et chamans est retirée.
 
 Le facteur final est borné à **0 %**, jamais négatif, après addition des bonus
@@ -243,6 +260,8 @@ bâtiments et home sont exclus. L'instantané reste le même pendant toute la
 bataille territoriale, y compris les cascades Survie. Les renforts engagés plus
 tard reçoivent les effets encore actifs ; leurs PC, Messagers ou déclarations QG
 ne changent pas l'instantané initial.
+Pour Cruelle, seuls les PC et rangs viennent de cet instantané : son seuil
+d'effectif propre est réévalué à chaque duel, selon la règle ci-dessus.
 
 Un Messager occupe **cinq places**, vaut **zéro au combat** et ajoute aux seuls PC
 globaux du QG `somme(PC des autres alliés engagés au début) // 10`.
@@ -321,6 +340,14 @@ Les champs privés `emplacements_etiquettes_actives`, `niveau_etendard` (0/1/2),
 tirage. La première lecture d'un registre ancien sauvegarde atomiquement la migration
 avant utilisation ; les suivantes sont sans écriture.
 
+La capacité zombie acquise est enregistrée dans `places_zombie`, ajoutée aux
+20 places initiales. Un profil zombie ancien dépourvu de ce champ reçoit
+`2 × niveaux_zombie`, sauvegardé atomiquement à la première lecture, sans
+tirage et sans PC rétroactifs. Les lectures suivantes conservent la valeur
+acquise ; chaque nouveau niveau ajoute les gains de la nouvelle règle.
+`niveaux_zombie` continue à compter les niveaux après transformation. La
+résurrection initialise ces deux compteurs à zéro.
+
 Les nouvelles connaissances utilisent le dictionnaire `etiquettes` existant ;
 une récompense d'étiquette par roulette est renvoyée sous la forme `('etiquette', nom)` et
 enregistrée comme les autres récompenses dans les reçus privés existants.
@@ -336,7 +363,11 @@ les futures acquisitions scolaires et améliorations sont contrôlées.
 Hors migration versionnée ci-dessus, le nettoyage reste en mémoire jusqu'à la
 prochaine sauvegarde ou publication. `dernier_niveau` et le `bilan` du reçu privé
 distinguent gains naturels, récompense classique, supplément et basculement.
-Le retour historique de `monter_niveau` conserve la seule récompense classique.
+Pour un zombie, `gains_naturels` contient aussi `places_armee`, et `zombie`
+enregistre l'unique récompense ; `classique` et `supplementaire` sont nuls.
+Le retour de `monter_niveau` contient la récompense classique pour un vivant,
+ou la récompense zombie (`capacite_armee`, `maitrise_commandement` ou
+`etiquette_zombie`) pour un zombie. Le reçu empêche tout double gain à la reprise.
 Les anciennes sélections zombies utilisant la place spéciale pour une étiquette
 ordinaire supplémentaire sont désormais refusées et doivent être corrigées par
 le joueur. Les connaissances restent intactes. Une même graine reproduit les

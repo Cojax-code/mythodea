@@ -1,8 +1,13 @@
 # Mythodea V2 — Cohérence des règles
 
-État au 2 décembre 2026. Dépôt moteur sur `v2.0`, base `16c7815`.
-Site consulté sur `refonte-public-v2`, sans modification ni fusion.
-Les modifications de cette session ne sont pas commitées.
+État au 2 décembre 2026. Reprise depuis le moteur `2060ee1` sur `v2.0`.
+Le moteur des nouvelles règles est déjà commité et poussé par le propriétaire.
+Le simulateur maintenu dans `Mythodea_web` est adapté et synchronisé sur ce
+commit. À cette reprise, le checkout web est déjà sur `main`, base `c045645`
+(le reflog montre un passage de `refonte-public-v2` à `main` avant la reprise).
+Aucun changement de branche ni fusion n'a été effectué pendant ce travail.
+Les corrections de tests, formulaire et documentation de cette reprise restent
+dans les espaces de travail, sans nouveau commit ni publication.
 
 ## Livré
 
@@ -25,65 +30,60 @@ Les modifications de cette session ne sont pas commitées.
 - Les spécifications concernées et les tests sont adaptés. Une phrase périmée
   disant que tous les types d'unités valent 5 est corrigée.
 
-## Décisions demandées, non encore validées
-
-Les questions ont été présentées dans la conversation. Tant que les réponses
-ne sont pas reçues, conserver les comportements actuels ci-dessous. La demande
-initiale exige expressément une validation avant ces changements d'équilibrage.
+## Décisions validées et implémentées
 
 ### Cruelle
 
-État vérifié : `combats.malus_cruelle()` applique l'effet appris actif sans
-compter d'unités. Le malus personnel est figé pour un duel entre généraux par
-`effets_moral_duel()` ; le QG conserve un instantané territorial préparé par
-`commandement.instantane_qg_territorial()`. La formule demeure
+`combats.seuil_cruelle_atteint()` exige **5 unités innées cruelles dans l'armée
+du seul général émetteur**, tous blocs confondus. Aucun cumul entre généraux.
+Pour le QG, seule son armée compte. Le seuil est vérifié au début de chaque
+affrontement entre deux généraux ; `effets_moral_duel()` fige le malus pendant
+tout cet affrontement, puis le réévalue au suivant. La formule demeure
 `PC × 1/2 × rang` points de pourcentage retirés au moral utilisé pour les
 sauvetages, avec fractions exactes et plancher zéro. Le QG combattant ne reçoit
 pas une seconde application de son malus global.
 
-Choix possibles à valider :
+Les PC et rangs globaux du QG conservent leur instantané territorial ; la
+condition d'effectif est recalculée à chaque duel sur le QG identifié au départ.
+Destruction et retraite acceptée retirent toujours ses effets globaux.
+Les Sauvageons, Orcs assaillants, Orcs archers et Chamans contribuent au seuil.
+Les tests vérifient 4/5/6 unités, plusieurs blocs et types, pertes en cours de
+duel, réévaluation au suivant, PC nuls, sélection inactive, fractions, Messager,
+absence de cumul et de double application. Les suites existantes couvrent
+également renforts, destruction et retraite du QG.
 
-| Paramètre | Possibilités et conséquences |
-| --- | --- |
-| Seuil | 5 proposé ; effet intégral dès 5, aucun supplément au-delà. |
-| Comptage personnel | Toute l'armée du général : plusieurs blocs contribuent. Bloc engagé : effet plus local, déplacement du calcul au niveau des confrontations de blocs. |
-| Moment | Début de bataille : stable malgré les pertes. Avant chaque duel de généraux : se désactive au duel suivant sous le seuil. Avant chaque confrontation de blocs : réaction plus rapide, changement plus important de la portée actuelle. |
-| QG | Compter son armée propre ; ou exiger le seuil chez chaque bénéficiaire ; ou compter tout le camp engagé. Ces choix n'ont pas la même puissance et ne sont pas interchangeables. Avec un seuil par bloc, il faut désigner explicitement le bloc pertinent du QG hors duel. |
-| Pertes | Seuil figé pour le territoire ; ou nouvelle vérification sur les survivants, sans changer les PC/rangs figés du QG. Destruction et retraite acceptée du QG retirent toujours ses effets globaux. |
+### Progression du général zombifié
 
-Recommandation proposée : 5 unités innées cruelles dans l'armée de chaque
-émetteur, y compris celle du QG pour son effet global ; contrôle avant chaque
-duel, identique pour les deux adversaires avant les pertes simultanées. Les
-Sauvageons, Orcs assaillants, Orcs archers et Chamans portent cette étiquette.
-Cette recommandation n'est pas implémentée. Prévoir tests 4/5/6 unités, types
-répartis entre blocs, pertes sous le seuil, PC nuls, sélection inactive, QG avec
-Messager, renforts, destruction/retraite et absence de double application.
+Chaque niveau après zombification donne naturellement **+1 place et +1 PC**,
+puis exactement une roulette : +1 place (70 %), +1 PC (10 %) ou apprentissage
+de Mort-vivant (20 %). Si Mort-vivant est acquis, les poids restants sont
+renormalisés : 87,5 % place et 12,5 % PC. Aucun gain de moral, palier ordinaire,
+QG ni nouvel étendard ; l'emplacement spécial reste réservé à Mort-vivant.
 
-### PC du général zombifié
+`places_zombie` persiste la capacité supplémentaire réellement acquise. Un
+ancien profil sans ce champ est initialisé à `2 × niveaux_zombie` sans tirage,
+sans perte de places ni PC rétroactifs. La migration est sauvegardée une fois.
+Les futurs niveaux suivent la nouvelle roulette. La résurrection initialise
+le compteur à zéro. Les reçus et rapports distinguent gains naturels et roulette
+zombie ; une reprise ne rejoue ni gain, ni tirage, ni rapport.
 
-État vérifié : `progression.monter_niveau()` gagne deux places par niveau
-postérieur à la zombification ; seul tirage existant, 20 % pour apprendre
-`mort_vivant` au rang 1 tant que l'étiquette est inconnue. Pas de roulette,
-gains naturels, palier supplémentaire, QG ou nouvel étendard ; moral neutralisé.
+La distribution est vérifiée exhaustivement : 100 tickets avant acquisition
+(70/10/20) et 80 après (70/10, soit 87,5/12,5 %), plutôt que par un sondage
+aléatoire. Les anciens tests d'absence de gains/tirages sont adaptés aux règles
+validées, et la migration ainsi que les reprises sont testées sur disque.
 
-Propositions : +1 PC avec 5 %, 10 % ou 15 % de probabilité par niveau zombie
-(espérance respective : 0,05 / 0,10 / 0,15 PC par niveau). Recommandation :
-10 %, indépendante du tirage Mort-vivant ; les deux gains peuvent coïncider.
-Un tirage exclusif empêcherait cette coïncidence et modifierait leur relation :
-ne pas l'introduire implicitement. Aucun de ces changements n'est appliqué.
-L'implémentation future devra enregistrer les deux gains dans le reçu privé et
-le rapport personnel sans casser le retour historique de `monter_niveau()`.
-Tester notamment acquisition simultanée, absence de gain, étiquette déjà connue,
-reprise sans nouveau tirage et conservation de l'emplacement spécial.
+## Manipulation pendant résolution : report validé
 
-## Manipulation pendant résolution : constat et propositions
+Le propriétaire a validé le report de la suppression automatique. Les protections
+actuelles sont conservées ; le chantier d'attribution Linux ci-dessous reste
+une amélioration future, sans sanction automatique activée dans cette livraison.
 
 Le test `GenerationsSurvie.test_ancien_fd_ne_modifie_ni_capture_ni_publication`
 et son équivalent Linux réel illustrent le contrat actuel : une écriture sur un
 ancien descripteur après capture est possible, mais n'affecte pas le résultat.
 Il n'existe pas de sanction automatique de suppression pour cette écriture.
-La phrase correspondante de `Mythodea_web/regles.html` dépasse donc la protection
-réellement implémentée.
+La documentation publique doit distinguer cette protection du résultat d'une
+attribution certaine des écritures à un joueur.
 
 Architecture vérifiée dans `cycle_linux.py`, `survie.py` et `survie_admin.py` :
 
@@ -129,7 +129,8 @@ une seule fois dans le résultat privé, avec suppression ciblée et message exp
 du type « generalN supprimé : modification pendant la résolution du tour T,
 opération attribuée à son propriétaire ». Une republication ne devra ni rejouer
 la sanction ni dupliquer le rapport. Aucune surveillance ou suppression non fiable
-n'est ajoutée dans cette livraison. Le choix technique reste à valider.
+n'est ajoutée dans cette livraison. Le report est validé ; le futur choix
+technique et ses preuves restent à définir.
 
 ## Journaux : inventaire et transfert proposé
 
@@ -188,41 +189,47 @@ restent explicitement refusées ; aucune nouvelle règle de départage n'est ajo
 
 ## Simulateur et site
 
-Le simulateur vérifie le catalogue complet et les SHA-256, pas seulement les
-signatures des fonctions. Son verrou actuel référence `cb4da67` ; remplacer
-seulement les sources échoue volontairement avec « Catalogue incompatible ».
-Le validateur `.dev/run_linux_validation.py web-current` réexporte maintenant le
-catalogue avec l'exporteur officiel du site, dans sa seule copie temporaire.
+Le simulateur vérifie le catalogue complet et les SHA-256 des 28 modules. Le
+verrou et le runtime local `.runtime/engine-2060ee1` sont synchronisés depuis
+les blobs Git du commit `2060ee1`, sans modifications moteur locales. Le
+catalogue contient `avant_garde` uniquement comme étiquette innée, ainsi que
+les poids de roulette zombie ; le champ supprimé `fabrication` n'est plus exporté.
 
-Après commit moteur validé, adapter Mythodea-web avec
-`scripts/sync_engine.py --source <dépôt moteur> --commit <commit validé>`, puis
-préparer la révision par `scripts/prepare_engine.py` et relancer ses tests.
-Cela actualisera `unit_details`, les empreintes et la révision ; `avant_garde`
-doit rester absent de la liste des étiquettes apprenables. Aucun changement de
-calcul dans l'adaptateur n'est nécessaire pour ce bonus inné.
+L'adaptateur appelle les API officielles pour génération, gains naturels,
+roulette, capacité et combat. Les profils générés portent `zombie_places` ;
+les profils historiques sans ce champ gardent leurs capacités. Le formulaire
+propose les trois récompenses, retire Mort-vivant après acquisition, accepte
+les gains de +1 PC et ajoute les places de roulette aux places naturelles.
+Le tirage d'un niveau reconstruit les acquisitions précédentes, y compris les
+places, et appelle la roulette du moteur. Les liens du simulateur utilisent
+les sections existantes de l'encyclopédie.
 
-La copie `.dev/simulator-work` conserve un verrou plus ancien (`645fada`),
-différent du site maintenu (`cb4da67`). Elle n'a pas été utilisée comme référence
-de parité ni synchronisée silencieusement ; les 74 tests ci-dessous portent
-sur une copie du dépôt Mythodea-web actuellement ouvert.
+La copie historique `.dev/simulator-work` demeure sur `645fada`. Elle n'est pas
+la référence de cette livraison : les validations portent sur le dépôt maintenu
+`Mythodea_web`. Ne pas utiliser son ancien verrou pour lancer ou déployer le
+simulateur actuel. Son rapprochement global avec la refonte reste séparé.
 
-Une fois Cruelle/PC zombies décidés et implémentés, synchroniser de nouveau le
-moteur et les explications de l'encyclopédie. La règle publique de suppression
-pendant résolution doit être présentée comme en attente tant que la preuve
-technique n'est pas établie. Ne pas confondre le Bestiaire web, conservé, avec
-le système Linux retiré. Aucun fichier de Mythodea-web modifié ici.
+L'encyclopédie issue de la refonte, présente dans ce checkout, contient déjà les
+décisions Cruelle/zombie du propriétaire. Elles sont conservées. Seule sa référence obsolète au dossier
+Linux `bestiaire/` est retirée de l'inventaire de l'Hôtel de Ville. Aucune fusion
+ni modification de structure du site. Le Bestiaire web reste distinct du système
+Linux retiré.
 
-## Fichiers modifiés
+## Périmètre de cette reprise
 
-- Moteur : `python/catalogues.py`, `combats.py`, `defis.py`, `mouvements.py`,
-  `securite.py`, `survie.py`.
-- Tests : `.dev/tests/test_unites_v2.py`, `test_defis_survie.py`,
-  `test_cycle_survie.py`, `test_activites_survie.py`,
-  `python/tests_linux/test_permissions_reelles.py` ;
-  `.dev/run_linux_validation.py` pour l'export du catalogue de test.
-- Exemple retiré : `.dev/exemples/bestiaire_cavalerie_lourde.txt`.
-- Documentation : `.docs/REGLES_V2.md`, `.docs/MYTHODEA_SPEC.md`,
-  `.docs/SURVIE_SPEC.md`, `.docs/TESTS_LINUX_SURVIE.md`, ce `HANDOFF.md`.
+- Aucun nouveau changement de gameplay : le moteur `2060ee1` est conservé.
+- Moteur : retrait des assertions du champ `fabrication` supprimé, vérification
+  des recettes ; mode `linux-real` du validateur pour les copies jetables.
+- Web : verrou/catalogue, formulaire zombie, oracles et tests de parité,
+  parcours navigateur, liens d'aide du simulateur, documentation technique,
+  référence obsolète du Bestiaire Linux dans `encyclopedie.html`.
+- Formulaire : quand une modification du niveau déplace une récompense de la
+  période vivante à la période zombie, les anciens gains PC et étiquettes
+  devenus incompatibles sont retirés ; ils ne bloquent plus la simulation.
+- Tests navigateur configurables par URL et navigateur pour Linux ; serveur
+  de validation avec port distinct afin de préserver tout service déjà lancé.
+- Spécifications moteur et présent dossier : décisions validées, migration,
+  sécurité reportée et résultats réels. Les travaux déjà commités ne sont pas rejoués.
 
 ## Validation
 
@@ -234,17 +241,32 @@ de leur absence. Cette validation ne remplace pas un essai Raspberry Pi/SSH.
 | Vérification | Résultat final | Trace locale (ignorée par Git) |
 | --- | --- | --- |
 | Compilation `py_compile` des modules Python de la copie moteur | Réussie | Exécutée par `.dev/run_linux_validation.py engine` avant la suite. |
-| Suite complète moteur | 739 tests, tous réussis, 78,5 s | `.dev/validation-engine.log` |
-| Permissions isolées avec vrais UID | 7 tests, tous réussis | `.dev/validation-permissions.log` |
-| Permissions/Crypte réelles, gel cgroup et reprises | 32 tests, tous réussis, 43,9 s | `.dev/validation-linux-reelle.log` |
-| Nouveau test Linux Bestiaire/bibliothèque | 1 test réussi | `.dev/validation-bestiaire-linux.log` |
-| Simulateur maintenu, nouveau moteur et catalogue réexporté dans une copie temporaire | 74 tests, tous réussis, 73,6 s | `.dev/validation-web-current.log` |
+| Suite complète moteur | 745 tests réussis, 74,594 s | `.dev/validation-engine.log` |
+| Permissions isolées avec vrais UID | 7 tests réussis, 2,935 s | `.dev/validation-permissions.log` |
+| Permissions/Crypte réelles, gel cgroup, reprises et Bestiaire/bibliothèque | 33 tests réussis, 28,959 s | `.dev/validation-linux-real.log` |
+| Simulateur maintenu et moteur verrouillé `2060ee1`, parité et confinement Bubblewrap | 79 tests réussis, 79,383 s | `Mythodea_web/test-results/python-linux.log` |
+| Parcours Chromium Linux, ordinateur/mobile | 5 parcours réussis : configuration, progression, Hybride/Étendards, modes et parcours général | `Mythodea_web/test-results/browser_*.log`, captures PNG |
+| Compilation du backend/scripts/tests web, syntaxe JavaScript, 28 empreintes runtime et `git diff --check` | Réussies | Contrôles locaux sous Linux et comparaison du verrou |
 
-Total final : 853 tests réussis, aucun ignoré dans ces exécutions. Le premier
-essai du simulateur a échoué au contrôle du catalogue périmé ; le validateur a
-été corrigé pour réexporter celui-ci avant la suite finale. Le verrou du site
-maintenu reste inchangé. Une première suite moteur de 738 tests avait également
-réussi avant l'ajout des dernières vérifications de rapports.
+Total Python : **864 tests réussis, aucun ignoré**. Les échecs intermédiaires
+étaient un test de champ catalogue supprimé, des scénarios sans déblocage
+Sauvageon et un test d'ancienne page d'aide ; ils ont été corrigés puis les
+suites complètes ont été relancées. Les tests de probabilités exactes et de
+conservation des acquis sont inclus dans la suite moteur.
+
+Les parcours navigateur ont aussi mis au jour deux attentes périmées (couleur
+du thème et ancien hash moteur codés dans les tests) et une vraie incohérence
+du formulaire lors d'un changement de période vivante/zombie. Les corrections
+sont vérifiées, notamment +1 PC naturel, les deux gains de roulette numériques,
+le retrait de Mort-vivant une fois acquis, la capacité effective et la suppression
+des anciennes récompenses devenues incompatibles. Les parcours concernés ont
+été relancés après le dernier correctif. Les navigateurs et le backend tournent
+sous Linux ; les API exécutent le moteur dans Bubblewrap.
+
+Les serveurs de validation sur les ports 18080/18081 ont été arrêtés après
+les tests et leurs copies jetables nettoyées. Le service préexistant sur 8080
+n'a pas été redémarré : le relancer depuis les sources maintenues pour charger
+le nouveau verrou lors de la prochaine utilisation. Aucun déploiement effectué.
 
 Commandes reproductibles depuis la racine du moteur sous Linux :
 
@@ -252,11 +274,18 @@ Commandes reproductibles depuis la racine du moteur sous Linux :
 python3 -B .dev/run_linux_validation.py engine
 sudo python3 -B .dev/run_linux_validation.py permissions
 # Exclusivement dans une VM de test : j1, j2 et mythodea_allies doivent être absents.
-sudo python3 -B -m unittest discover -s python/tests_linux -p '*reelle*.py' -v
-python3 -B .dev/run_linux_validation.py web-current
+sudo python3 -B .dev/run_linux_validation.py linux-real
+# Depuis Mythodea_web, sous utilisateur Linux non root :
+python3 -B scripts/sync_engine.py --source ../Mythodea_code --commit 2060ee1
+python3 -B scripts/prepare_engine.py --source ../Mythodea_code
+python3 -B scripts/validate_linux.py
+# Terminal de serveur navigateur, puis autre terminal pour les parcours :
+python3 -B scripts/validate_linux.py --serve --port 18080
+MYTHODEA_SIMULATOR_URL=http://127.0.0.1:18080/simulateur.html \
+MYTHODEA_BROWSER_CHANNEL=chromium python3 -B scripts/test_browsers.py
 ```
 
-La suite réelle complète contient désormais le test Bestiaire supplémentaire,
-soit 33 tests ; lors de cette session il a été lancé séparément après les 32
-tests existants. Aucun nouveau tirage d'équilibrage ni sanction pendant
-résolution n'a été validé par ces tests, puisque ces comportements sont en attente.
+La préparation refuse un runtime déjà présent : utiliser celui dont les
+empreintes ont été vérifiées, ou une nouvelle destination explicite. Aucune
+sanction automatique pendant résolution n'est activée, conformément au report
+validé. Une validation Raspberry Pi/SSH reste à réaliser sur la cible matérielle.

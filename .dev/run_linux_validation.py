@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parent.parent
 kind = sys.argv[1]
 with tempfile.TemporaryDirectory(prefix='mythodea-validation-') as directory:
     work = Path(directory)
-    if kind in ('engine', 'permissions'):
+    if kind in ('engine', 'permissions', 'linux-real'):
         for name in ('python', 'bash', '.docs', '.dev/tests', '.dev/exemples'):
             shutil.copytree(root/name, work/name, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
         for path in root.iterdir():
@@ -63,6 +63,8 @@ with tempfile.TemporaryDirectory(prefix='mythodea-validation-') as directory:
             # Les tests "reels" exigent une VM jetable et creent des comptes.
             # Les tests isoles changent seulement l'UID des processus enfants sous /tmp.
             commande += ['-p', '*isole*.py']
+        elif kind == 'linux-real':
+            commande += ['-p', '*reelle*.py']
         result = subprocess.run(commande, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT)
     print((root/f'.dev/validation-{kind}.log').read_text()[-4500:])
     sys.exit(result.returncode)

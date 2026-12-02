@@ -1697,12 +1697,14 @@ Lors de sa mort définitive, un général joueur dispose d'un unique tirage de
 5 % pour réapparaître comme général zombie à la Morgue. Cette transformation
 est permanente ; elle crée un cadavre officiel consommable une fois pour fabriquer
 un Trop gros zombie. La Morgue ouvre dès la première résurrection zombie.
-À la montée de niveau, un général zombie n'obtient aucun gain naturel ni récompense
-ordinaire, mais sa capacité globale augmente définitivement de deux places par
-niveau gagné **après** la transformation. La capacité initiale demeure 20 places.
-Tant qu'il ne connaît pas `mort_vivant`, chaque niveau donne aussi un tirage
-indépendant de 20 % pour l'apprendre au rang 1. L'acquisition persiste sans nouveau
-tirage et conserve les étiquettes ordinaires. Elle dispose d'un emplacement actif
+Chaque niveau gagné **après** la transformation donne naturellement +1 place
+dans l'armée et +1 PC, puis une seule récompense de roulette zombie : +1 place
+(70 %), +1 PC (10 %) ou apprentissage de Mort-vivant (20 %). Une fois l'étiquette
+acquise, les poids deviennent 87,5 % et 12,5 % pour les deux autres récompenses.
+La capacité initiale demeure 20 places ; les places déjà acquises des anciens
+zombies sont conservées sans gain rétroactif de PC. Les formats persistants,
+reçus et règles complètes sont décrits dans `REGLES_V2.md`.
+L'acquisition de Mort-vivant conserve les étiquettes ordinaires et dispose d'un emplacement actif
 supplémentaire exclusivement réservé à `mort_vivant`, jamais à une étiquette
 ordinaire ; les règles de sélection de `REGLES_V2.md` s'appliquent.
 

@@ -379,7 +379,9 @@ Limites actuelles :
 ```
 
 Les unités spéciales peuvent occuper plusieurs places. Les généraux zombies
-gagnent deux places par niveau après transformation (section 22).
+gagnent naturellement une place et un PC par niveau après transformation,
+puis une récompense de leur roulette spécifique (`REGLES_V2.md`). Leur capacité
+acquise est persistée dans `places_zombie` ; les anciennes capacités sont conservées.
 Les choix optionnels `etiquettes_actives.txt` et `QG.txt`/`qg.txt` sont décrits en
 section 22 ; `ordre_surnombre.txt` est propre au mode Survie. Un ancien
 `ordre.txt` peut subsister mais n'est plus un ordre actif.
@@ -1679,6 +1681,9 @@ actives sont figés depuis les participants initiaux. Un Messager occupe cinq
 places, ne combat pas, et ajoute une seule fois `somme(PC des autres alliés) // 10`
 aux PC globaux. Réserves, homes, bâtiments et renforts non engagés sont exclus.
 Les renforts ultérieurs reçoivent le soutien existant sans nouveau calcul.
+L'activation de Cruelle exige cependant cinq unités cruelles dans l'armée du
+QG lui-même, vérifiées au début de chaque duel de généraux. Son malus reste
+constant pendant ce duel ; seuls les effectifs sont réévalués au duel suivant.
 
 Chaque effet vaut `PC × 1/2 × rang` en points de pourcentage. Les bonus et malus
 compatibles s'additionnent ; le niveau du général n'est pas un second multiplicateur.
